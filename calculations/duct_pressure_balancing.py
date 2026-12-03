@@ -119,5 +119,4 @@ def run(run_name: str, inputs: DuctPressureBalancingInputs) -> dict:
 
 if __name__ == "__main__":
     import json
-
     print(json.dumps(duct_pressure_balancing(DuctPressureBalancingInputs()), indent=2))

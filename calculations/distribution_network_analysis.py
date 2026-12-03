@@ -111,5 +111,4 @@ def run(run_name: str, inputs: DistributionNetworkAnalysisInputs) -> dict:
 
 if __name__ == "__main__":
     import json
-
     print(json.dumps(distribution_network_analysis(DistributionNetworkAnalysisInputs()), indent=2))

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Calculations</title>
+<style>
+  body { font-family: sans-serif; max-width: 800px; margin: 2em auto; padding: 0 1em; }
+  section { border: 1px solid #ccc; border-radius: 6px; padding: 1em; margin-bottom: 1em; }
+  textarea, input, select { font: inherit; width: 100%; box-sizing: border-box; margin: .25em 0 .5em; }
+  textarea { font-family: monospace; height: 6em; }
+  button { font: inherit; padding: .3em .8em; cursor: pointer; }
+  li { margin: .3em 0; }
+  pre { background: #f4f4f4; padding: .7em; overflow: auto; max-height: 20em; }
+  .err { color: #b00; }
+</style>
+</head>
+<body>
+<h1>Calculations</h1>
+
+<section>
+  <label>Calculation
+    <select id="calc"></select>
+  </label>
+
+  <h3>Start a run</h3>
+  <label>Run name <input id="runName" value="my-run"></label>
+  <label>Inputs (JSON, empty = defaults)
+    <textarea id="inputs">{}</textarea>
+  </label>
+  <button id="start">Start run</button>
+  <span id="msg"></span>
+</section>
+
+<section>
+  <h3>Runs <button id="refresh">Refresh</button></h3>
+  <ul id="runs"></ul>
+</section>
+
+<section>
+  <h3>Result</h3>
+  <pre id="result">Select a run.</pre>
+</section>
+
+<script>
+const $ = id => document.getElementById(id);
+const base = location.protocol === "file:" ? "http://localhost:8000" : "";
+
+async function api(method, path, body) {
+  const res = await fetch(base + path, {
+    method,
+    headers: body ? { "Content-Type": "application/json" } : {},
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(JSON.stringify(data?.detail ?? res.statusText));
+  return data;
+}
+
+const say = (text, isErr) => {
+  $("msg").textContent = text;
+  $("msg").className = isErr ? "err" : "";
+};
+const calc = () => encodeURIComponent($("calc").value);
+
+async function loadRuns() {
+  const list = $("runs");
+  list.innerHTML = "";
+  try {
+    const runs = await api("GET", `/calculations/${calc()}/runs`);
+    if (!runs.length) list.innerHTML = "<li>No runs yet.</li>";
+    for (const r of runs) {
+      const li = document.createElement("li");
+      const view = document.createElement("button");
+      view.textContent = r.run_name;
+      view.onclick = () => showRun(r.run_name);
+      const ren = document.createElement("button");
+      ren.textContent = "rename";
+      ren.onclick = () => renameRun(r.run_name);
+      li.append(view, " ", ren, ` ${r.created_at}`);
+      list.append(li);
+    }
+  } catch (e) { say(e.message, true); }
+}
+
+async function showRun(name) {
+  try {
+    const run = await api("GET", `/calculations/${calc()}/runs/${encodeURIComponent(name)}`);
+    $("result").textContent = JSON.stringify(run, null, 2);
+    if (run.status === "running") setTimeout(() => showRun(name), 1500);
+  } catch (e) { $("result").textContent = e.message; }
+}
+
+async function renameRun(name) {
+  const new_run_name = prompt("New name for " + name, name);
+  if (!new_run_name || new_run_name === name) return;
+  try {
+    await api("PATCH", `/calculations/${calc()}/runs/${encodeURIComponent(name)}`, { new_run_name });
+    say("Renamed.");
+    loadRuns();
+  } catch (e) { say(e.message, true); }
+}
+
+$("start").onclick = async () => {
+  let inputs;
+  try { inputs = JSON.parse($("inputs").value.trim() || "{}"); }
+  catch { return say("Inputs are not valid JSON", true); }
+  const name = $("runName").value.trim();
+  if (!name) return say("Enter a run name", true);
+  try {
+    const r = await api("POST", `/calculations/${calc()}/runs/${encodeURIComponent(name)}`, inputs);
+    say("Status: " + r.status);
+    loadRuns();
+    showRun(name);
+  } catch (e) { say(e.message, true); }
+};
+
+$("refresh").onclick = loadRuns;
+$("calc").onchange = loadRuns;
+
+(async () => {
+  try {
+    const names = await api("GET", "/calculations");
+    $("calc").innerHTML = names.map(n => `<option>${n}</option>`).join("");
+    loadRuns();
+  } catch (e) { say("Cannot reach API: " + e.message, true); }
+})();
+</script>
+</body>
+</html>

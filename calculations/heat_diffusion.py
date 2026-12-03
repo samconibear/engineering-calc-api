@@ -91,5 +91,4 @@ def run(run_name: str, inputs: HeatDiffusionInputs) -> dict:
 
 if __name__ == "__main__":
     import json
-
     print(json.dumps(heat_diffusion(HeatDiffusionInputs()), indent=2))

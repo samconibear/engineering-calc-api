@@ -12,3 +12,6 @@ dist/
 .idea/
 .vscode/
 .DS_Store
+
+# Database files
+*.db

@@ -10,7 +10,8 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
   "fastapi",
-  "uvicorn"
+  "uvicorn",
+  "pydantic"
 ]
 
 [tool.setuptools.packages.find]

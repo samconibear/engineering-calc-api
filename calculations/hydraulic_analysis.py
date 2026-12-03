@@ -123,5 +123,4 @@ def run(run_name: str, inputs: HydraulicAnalysisInputs) -> dict:
 
 if __name__ == "__main__":
     import json
-
     print(json.dumps(hydraulic_analysis(HydraulicAnalysisInputs()), indent=2))

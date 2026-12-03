@@ -1,8 +1,13 @@
 import fastapi
+from fastapi.responses import FileResponse
 
 from routes import get_run, list_calculations, list_runs, rename_run, start_run
 
 app = fastapi.FastAPI()
+
+@app.get("/", include_in_schema=False)
+def index():
+    return FileResponse("index.html")
 
 @app.get("/health")
 def healthcheck():
